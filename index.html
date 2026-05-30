@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChailloScore — Prototype</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box;}
+  :root{
+    --purple:#6E66FF;--purple-light:#EAE8FF;--purple-dark:#4B44CC;
+    --red:#E74C3C;--orange:#F39C12;--green:#2ECC71;--blue:#3498DB;--grey:#95A5A6;
+    --dark:#1A1A2E;--mid:#4A4A6A;--bg:#F8F8FC;--white:#FFFFFF;--border:#E5E3F5;
+  }
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--dark);min-height:100vh;}
+
+  .header{background:var(--white);border-bottom:2px solid var(--purple);padding:16px 28px;display:flex;align-items:center;justify-content:space-between;}
+  .logo{display:flex;align-items:center;gap:12px;}
+  .logo-mark{width:36px;height:36px;background:var(--purple);border-radius:8px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:14px;}
+  .logo-text{font-size:18px;font-weight:700;color:var(--dark);}
+  .logo-sub{font-size:11px;color:var(--mid);font-weight:400;margin-top:1px;}
+  .header-meta{font-size:11px;color:var(--mid);text-align:right;line-height:1.6;}
+  .prototype-badge{display:inline-block;background:var(--purple-light);color:var(--purple);font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;margin-top:3px;letter-spacing:0.5px;}
+
+  .kpi-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:20px 28px;}
+  @media(max-width:600px){.kpi-bar{grid-template-columns:repeat(2,1fr);}}
+  .kpi{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:16px 20px;}
+  .kpi-label{font-size:11px;color:var(--mid);font-weight:500;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;}
+  .kpi-value{font-size:26px;font-weight:700;color:var(--dark);}
+  .kpi-sub{font-size:11px;color:var(--mid);margin-top:3px;}
+  .kpi.urgent .kpi-value{color:var(--red);}
+  .kpi.warn .kpi-value{color:var(--orange);}
+  .kpi.ok .kpi-value{color:var(--green);}
+
+  .alert-banner{margin:0 28px 16px;background:#FFF5F5;border:1px solid #FFCCCC;border-left:4px solid var(--red);border-radius:8px;padding:12px 16px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--red);}
+  .alert-dot{width:8px;height:8px;background:var(--red);border-radius:50%;flex-shrink:0;animation:pulse 1.5s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+
+  .tabs{padding:0 28px;display:flex;gap:4px;border-bottom:1px solid var(--border);background:var(--white);overflow-x:auto;}
+  .tab{padding:10px 18px;font-size:13px;font-weight:500;color:var(--mid);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.15s;white-space:nowrap;}
+  .tab:hover{color:var(--purple);}
+  .tab.active{color:var(--purple);border-bottom-color:var(--purple);font-weight:600;}
+  .tab .badge{display:inline-flex;align-items:center;justify-content:center;background:var(--purple-light);color:var(--purple);font-size:10px;font-weight:700;width:18px;height:18px;border-radius:9px;margin-left:6px;}
+
+  .content{padding:20px 28px;}
+  .panel{display:none;}
+  .panel.active{display:block;}
+
+  .toolbar{display:flex;gap:10px;margin-bottom:16px;align-items:center;flex-wrap:wrap;}
+  .search{flex:1;min-width:160px;padding:8px 14px;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:13px;color:var(--dark);background:var(--white);}
+  .search:focus{outline:none;border-color:var(--purple);}
+  .filter-select{padding:8px 14px;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:13px;color:var(--dark);background:var(--white);cursor:pointer;}
+  .filter-select:focus{outline:none;border-color:var(--purple);}
+  .export-btn{padding:8px 16px;background:var(--purple);color:white;border:none;border-radius:8px;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;}
+  .export-btn:hover{background:var(--purple-dark);}
+
+  .table-wrap{background:var(--white);border:1px solid var(--border);border-radius:10px;overflow:hidden;overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;min-width:600px;}
+  thead{background:#F3F2FF;}
+  th{padding:10px 14px;text-align:left;font-size:11px;font-weight:600;color:var(--purple);text-transform:uppercase;letter-spacing:0.4px;}
+  td{padding:10px 14px;font-size:12.5px;border-top:1px solid var(--border);}
+  tr:hover td{background:#FAFAFF;}
+  .email{font-family:'DM Mono',monospace;font-size:11.5px;color:var(--mid);}
+
+  .profil{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;white-space:nowrap;}
+  .p-fidele{background:#E8F8F0;color:#1A8C4E;}
+  .p-decrochage{background:#FFF4E0;color:#B7770D;}
+  .p-churn{background:#FFE8E8;color:#C0392B;}
+  .p-reactivable{background:#E8F4FF;color:#1A6FA8;}
+  .p-perdu{background:#F0F0F0;color:#666;}
+  .p-prospect{background:#F0FFF4;color:#1A7A4A;}
+
+  .score-wrap{display:flex;align-items:center;gap:8px;}
+  .score-bar-bg{width:60px;height:5px;background:#EEE;border-radius:3px;overflow:hidden;}
+  .score-bar-fill{height:100%;border-radius:3px;}
+  .score-num{font-family:'DM Mono',monospace;font-size:12px;font-weight:500;width:32px;}
+
+  .action{font-size:11px;color:var(--mid);max-width:180px;}
+
+  .summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  @media(max-width:600px){.summary-grid{grid-template-columns:1fr;}}
+  .summary-card{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:18px;}
+  .sc-name{font-size:13px;font-weight:600;margin-bottom:6px;}
+  .sc-count{font-size:28px;font-weight:700;color:var(--purple);}
+  .sc-action{font-size:11px;color:var(--mid);margin-top:6px;line-height:1.5;}
+  .sc-bar{height:4px;border-radius:2px;margin-top:12px;}
+
+  .pagination{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--white);border-top:1px solid var(--border);font-size:12px;color:var(--mid);flex-wrap:wrap;gap:8px;}
+  .page-btns{display:flex;gap:4px;}
+  .page-btn{padding:4px 10px;border:1px solid var(--border);border-radius:5px;cursor:pointer;font-size:12px;background:var(--white);}
+  .page-btn.active{background:var(--purple);color:white;border-color:var(--purple);}
+
+  .footer{text-align:center;padding:20px;font-size:11px;color:var(--mid);border-top:1px solid var(--border);margin-top:20px;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-mark">CS</div>
+    <div>
+      <div class="logo-text">ChailloScore</div>
+      <div class="logo-sub">Chaillot – Théâtre National de la Danse</div>
+    </div>
+  </div>
+  <div class="header-meta">
+    Analyse du <strong id="today-date"></strong><br>
+    2 000 spectateurs analysés · Saison 2024–2025<br>
+    <span class="prototype-badge">PROTOTYPE — MBA Big Data & IA · ESG Paris</span>
+  </div>
+</div>
+
+<div class="kpi-bar">
+  <div class="kpi urgent">
+    <div class="kpi-label">Churn imminent</div>
+    <div class="kpi-value">374</div>
+    <div class="kpi-sub">Appel ou offre urgente</div>
+  </div>
+  <div class="kpi warn">
+    <div class="kpi-label">Décrochage progressif</div>
+    <div class="kpi-value">314</div>
+    <div class="kpi-sub">Email personnalisé</div>
+  </div>
+  <div class="kpi ok">
+    <div class="kpi-label">Fidèles stables</div>
+    <div class="kpi-value">755</div>
+    <div class="kpi-sub">Fidélisation douce</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Score churn moyen</div>
+    <div class="kpi-value">61.4</div>
+    <div class="kpi-sub">sur 100</div>
+  </div>
+</div>
+
+<div class="alert-banner">
+  <div class="alert-dot"></div>
+  <strong>Alerte semaine :</strong>&nbsp;374 spectateurs en Churn imminent — action recommandée avant fin de semaine.
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showPanel('all',this)">Tous les spectateurs <span class="badge">2000</span></div>
+  <div class="tab" onclick="showPanel('churn',this)" style="color:#E74C3C;">Churn imminent <span class="badge" style="background:#FFE5E5;color:#E74C3C;">374</span></div>
+  <div class="tab" onclick="showPanel('reactivable',this)">Réactivable <span class="badge">454</span></div>
+  <div class="tab" onclick="showPanel('fidele',this)">Fidèle stable <span class="badge">755</span></div>
+  <div class="tab" onclick="showPanel('resume',this)">Résumé profils</div>
+</div>
+
+<div class="content">
+
+  <div class="panel active" id="panel-all">
+    <div class="toolbar">
+      <input class="search" type="text" placeholder="Rechercher par email, profil..." oninput="filterTable('table-all',this.value)">
+      <select class="filter-select" onchange="filterByProfil('table-all',this.value)">
+        <option value="">Tous les profils</option>
+        <option value="Fidèle stable">Fidèle stable</option>
+        <option value="Décrochage progressif">Décrochage progressif</option>
+        <option value="Churn imminent">Churn imminent</option>
+        <option value="Réactivable">Réactivable</option>
+        <option value="Perdu">Perdu</option>
+        <option value="Prospect chaud">Prospect chaud</option>
+      </select>
+      <button class="export-btn" onclick="alert('Export Excel — fonctionnalité disponible en version production.')">⬇ Exporter Excel</button>
+    </div>
+    <div class="table-wrap">
+      <table id="table-all">
+        <thead><tr>
+          <th>Email</th><th>Type de pass</th><th>Score churn</th><th>Profil</th><th>Action recommandée</th>
+        </tr></thead>
+        <tbody id="tbody-all"></tbody>
+      </table>
+      <div class="pagination">
+        <span>Affichage de 15 sur 2 000 spectateurs</span>
+        <div class="page-btns">
+          <div class="page-btn active">1</div>
+          <div class="page-btn">2</div>
+          <div class="page-btn">3</div>
+          <div class="page-btn">…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-churn">
+    <div class="toolbar">
+      <input class="search" type="text" placeholder="Rechercher..." oninput="filterTable('table-churn',this.value)">
+      <button class="export-btn" onclick="alert('Export ActiveTrail — fonctionnalité disponible en version production.')">⬇ Exporter pour ActiveTrail</button>
+    </div>
+    <div class="table-wrap">
+      <table id="table-churn">
+        <thead><tr>
+          <th>Email</th><th>Type de pass</th><th>Score churn</th><th>Nb spectacles</th><th>Action recommandée</th>
+        </tr></thead>
+        <tbody id="tbody-churn"></tbody>
+      </table>
+      <div class="pagination"><span>374 contacts Churn imminent — priorité d'action cette semaine</span></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-reactivable">
+    <div class="toolbar">
+      <input class="search" type="text" placeholder="Rechercher..." oninput="filterTable('table-reactivable',this.value)">
+      <button class="export-btn" onclick="alert('Export campagne relance — fonctionnalité disponible en version production.')">⬇ Exporter pour campagne relance</button>
+    </div>
+    <div class="table-wrap">
+      <table id="table-reactivable">
+        <thead><tr>
+          <th>Email</th><th>Type de pass</th><th>Score churn</th><th>Nb spectacles</th><th>Action recommandée</th>
+        </tr></thead>
+        <tbody id="tbody-reactivable"></tbody>
+      </table>
+      <div class="pagination"><span>454 contacts Réactivables</span></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-fidele">
+    <div class="toolbar">
+      <input class="search" type="text" placeholder="Rechercher..." oninput="filterTable('table-fidele',this.value)">
+      <button class="export-btn" onclick="alert('Export fidèles — fonctionnalité disponible en version production.')">⬇ Exporter fidèles</button>
+    </div>
+    <div class="table-wrap">
+      <table id="table-fidele">
+        <thead><tr>
+          <th>Email</th><th>Type de pass</th><th>Score churn</th><th>Nb spectacles</th><th>Action recommandée</th>
+        </tr></thead>
+        <tbody id="tbody-fidele"></tbody>
+      </table>
+      <div class="pagination"><span>755 contacts Fidèles stables</span></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-resume">
+    <div class="summary-grid">
+      <div class="summary-card">
+        <div class="sc-name">🟢 Fidèle stable</div>
+        <div class="sc-count">755</div>
+        <div class="sc-action">Invitation avant-première. Fidélisation douce. Pas d'urgence cette semaine.</div>
+        <div class="sc-bar" style="background:#2ECC71;width:100%;"></div>
+      </div>
+      <div class="summary-card">
+        <div class="sc-name">🔵 Réactivable</div>
+        <div class="sc-count">454</div>
+        <div class="sc-action">Campagne de réactivation ciblée. Offre découverte adaptée au genre préféré.</div>
+        <div class="sc-bar" style="background:#3498DB;width:60%;"></div>
+      </div>
+      <div class="summary-card">
+        <div class="sc-name">🔴 Churn imminent</div>
+        <div class="sc-count">374</div>
+        <div class="sc-action">Appel téléphonique ou offre urgente. Action recommandée avant fin de semaine.</div>
+        <div class="sc-bar" style="background:#E74C3C;width:50%;"></div>
+      </div>
+      <div class="summary-card">
+        <div class="sc-name">🟠 Décrochage progressif</div>
+        <div class="sc-count">314</div>
+        <div class="sc-action">Email personnalisé sur ses genres artistiques préférés.</div>
+        <div class="sc-bar" style="background:#F39C12;width:42%;"></div>
+      </div>
+      <div class="summary-card">
+        <div class="sc-name">⚫ Perdu</div>
+        <div class="sc-count">80</div>
+        <div class="sc-action">Dernière tentative de contact ou sortie de la base active.</div>
+        <div class="sc-bar" style="background:#95A5A6;width:10%;"></div>
+      </div>
+      <div class="summary-card">
+        <div class="sc-name">🟩 Prospect chaud</div>
+        <div class="sc-count">23</div>
+        <div class="sc-action">Offre découverte adaptée à ses intérêts. Premier contact ciblé.</div>
+        <div class="sc-bar" style="background:#6AB187;width:3%;"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  ChailloScore · Prototype basse fidélité · MBA Big Data & IA — ESG Paris · N'GUESSAN Adepoh · MB2DIA · 2024–2025<br>
+  Données simulées — aucune donnée réelle de Chaillot n'est utilisée dans ce prototype (conformité RGPD)
+</div>
+
+<script>
+const prenoms=['Marie','Sophie','Thomas','Lucas','Fatou','Karim','Claire','Nicolas','Amina','Pierre','Julie','Mehdi','Anne','Romain','Nadia','Yasmine','François','Lucie','David','Emma'];
+const noms=['Dupont','Martin','Bernard','Petit','Robert','Durand','Moreau','Laurent','Simon','Michel','Garcia','Bertrand','Roux','Vincent','Girard','André','Lefebvre','Morel','Fournier','Richard'];
+const passes=['Pass Chaillot','Pass Famille','Pass Jeune','Pass Groupe','Aucun'];
+const profils=[
+  {name:'Fidèle stable',cls:'p-fidele',count:755,action:'Invitation avant-première',scoreRange:[75,95]},
+  {name:'Décrochage progressif',cls:'p-decrochage',count:314,action:'Email personnalisé',scoreRange:[40,74]},
+  {name:'Churn imminent',cls:'p-churn',count:374,action:'Appel téléphonique urgent',scoreRange:[20,39]},
+  {name:'Réactivable',cls:'p-reactivable',count:454,action:'Campagne réactivation',scoreRange:[55,74]},
+  {name:'Perdu',cls:'p-perdu',count:80,action:'Dernière tentative',scoreRange:[5,19]},
+  {name:'Prospect chaud',cls:'p-prospect',count:23,action:'Offre découverte',scoreRange:[5,19]},
+];
+
+function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
+function makeEmail(){
+  const p=prenoms[rnd(0,prenoms.length-1)].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  const n=noms[rnd(0,noms.length-1)].toLowerCase();
+  return `${p}.${n}${rnd(1,99)}@${Math.random()<0.6?'gmail.com':'orange.fr'}`;
+}
+function getScore(range){return (Math.random()*(range[1]-range[0])+range[0]).toFixed(1);}
+function scoreColor(s){const v=parseFloat(s);if(v>=75)return '#2ECC71';if(v>=55)return '#F39C12';if(v>=35)return '#E74C3C';return '#95A5A6';}
+
+function generateRows(profilFilter,count=15){
+  const rows=[];
+  for(let i=0;i<count;i++){
+    let profil;
+    if(profilFilter){
+      profil=profils.find(p=>p.name===profilFilter)||profils[0];
+    } else {
+      const total=profils.reduce((s,p)=>s+p.count,0);
+      let r=Math.random()*total;
+      profil=profils[0];
+      for(const p of profils){r-=p.count;if(r<=0){profil=p;break;}}
+    }
+    rows.push({
+      email:makeEmail(),pass:passes[rnd(0,passes.length-1)],
+      score:getScore(profil.scoreRange),
+      profil:profil.name,cls:profil.cls,action:profil.action,nb:rnd(0,12)
+    });
+  }
+  return rows;
+}
+
+function renderTable(tbodyId,rows,showProfil=true){
+  const tbody=document.getElementById(tbodyId);
+  tbody.innerHTML=rows.map(r=>`
+    <tr>
+      <td class="email">${r.email}</td>
+      <td>${r.pass}</td>
+      <td>
+        <div class="score-wrap">
+          <div class="score-bar-bg"><div class="score-bar-fill" style="width:${r.score}%;background:${scoreColor(r.score)};"></div></div>
+          <span class="score-num">${r.score}</span>
+        </div>
+      </td>
+      ${showProfil?`<td><span class="profil ${r.cls}">${r.profil}</span></td>`:`<td>${r.nb} spectacles</td>`}
+      <td class="action">${r.action}</td>
+    </tr>`).join('');
+}
+
+document.getElementById('today-date').textContent=new Date().toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'});
+renderTable('tbody-all',generateRows(null,15),true);
+renderTable('tbody-churn',generateRows('Churn imminent',12),false);
+renderTable('tbody-reactivable',generateRows('Réactivable',12),false);
+renderTable('tbody-fidele',generateRows('Fidèle stable',12),false);
+
+function showPanel(name,el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  el.classList.add('active');
+}
+function filterTable(tableId,query){
+  const q=query.toLowerCase();
+  document.querySelectorAll('#'+tableId+' tbody tr').forEach(tr=>{
+    tr.style.display=tr.textContent.toLowerCase().includes(q)?'':'none';
+  });
+}
+function filterByProfil(tableId,profil){
+  document.querySelectorAll('#'+tableId+' tbody tr').forEach(tr=>{
+    tr.style.display=(!profil||tr.textContent.includes(profil))?'':'none';
+  });
+}
+</script>
+</body>
+</html>
